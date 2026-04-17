@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AES-GCM — Interactive Visual Guide</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --surface2: #1c2333;
+  --border: #30363d;
+  --text: #e6edf3;
+  --muted: #7d8590;
+
+  --blue:    #58a6ff;
+  --blue-bg: #0d2346;
+  --green:   #3fb950;
+  --green-bg:#0d2d14;
+  --orange:  #f0883e;
+  --orange-bg:#2d1800;
+  --purple:  #bc8cff;
+  --purple-bg:#1e0a40;
+  --red:     #f85149;
+  --red-bg:  #2d0a0a;
+  --teal:    #39d0c4;
+  --teal-bg: #002d2b;
+  --yellow:  #e3b341;
+  --yellow-bg:#2d2000;
+
+  --sans: 'Outfit', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.65;
+  min-height: 100vh;
+}
+
+/* ── OUTER LAYER (MAP) ── */
+#map-layer {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── HEADER ── */
+.map-header {
+  padding: 36px 24px 24px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(88,166,255,0.06) 0%, transparent 100%);
+}
+
+.header-pill {
+  display: inline-block;
+  background: var(--blue-bg);
+  border: 1px solid var(--blue);
+  color: var(--blue);
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 4px 14px;
+  border-radius: 20px;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+
+.map-header h1 {
+  font-size: clamp(24px, 4vw, 44px);
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -1px;
+}
+
+.map-header h1 span { color: var(--blue); }
+.map-header p {
+  color: var(--muted);
+  font-size: clamp(13px, 2vw, 15px);
+  margin-top: 8px;
+  max-width: 500px;
+  margin-left: auto; margin-right: auto;
+}
+
+.tap-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 16px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 14px;
+}
+
+.tap-hint .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* ── MAP CONTENT ── */
+.map-content {
+  flex: 1;
+  padding: 32px 20px 60px;
+  max-width: 1100px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ── SECTION LABEL ── */
+.map-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.map-section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── CARD GRID ── */
+.card-grid {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.card-grid.col-2 { grid-template-columns: repeat(2, 1fr); }
+.card-grid.col-3 { grid-template-columns: repeat(3, 1fr); }
+.card-grid.col-4 { grid-template-columns: repeat(4, 1fr); }
+
+@media(max-width: 700px) {
+  .card-grid.col-2,
+  .card-grid.col-3,
+  .card-grid.col-4 { grid-template-columns: 1fr; }
+}
+@media(min-width:701px) and (max-width:900px) {
+  .card-grid.col-3,
+  .card-grid.col-4 { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ── CLICKABLE NODE CARD ── */
+.node-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+}
+
+.node-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: 14px 14px 0 0;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.node-card:hover {
+  border-color: var(--card-color, var(--blue));
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+
+.node-card:hover::before { opacity: 1; }
+.node-card::before { background: var(--card-color, var(--blue)); }
+
+.node-card .click-hint {
+  position: absolute;
+  top: 12px; right: 14px;
+  font-size: 11px;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.2s;
+  display: flex; align-items: center; gap: 4px;
+}
+
+.node-card:hover .click-hint { opacity: 1; }
+
+.node-icon {
+  font-size: 28px;
+  margin-bottom: 10px;
+  display: block;
+}
+
+.node-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--card-color, var(--blue));
+  margin-bottom: 5px;
+  line-height: 1.3;
+}
+
+.node-subtitle {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.node-desc {
+  font-size: 13px;
+  color: #8b949e;
+  line-height: 1.55;
+}
+
+.node-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.node-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  border: 1px solid;
+  border-color: var(--card-color, var(--blue));
+  color: var(--card-color, var(--blue));
+  background: transparent;
+  opacity: 0.7;
+}
+
+/* ── FLOW CONNECTOR ── */
+.flow-connector {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.flow-connector .arrow { font-size: 20px; }
+
+/* ── BIG FLOW CARD (single wide) ── */
+.flow-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 20px 24px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 12px;
+}
+
+.flow-card:hover {
+  border-color: var(--card-color, var(--blue));
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+}
+
+.flow-card .flow-icon {
+  font-size: 32px;
+  flex-shrink: 0;
+}
+
+.flow-card .flow-body { flex: 1; }
+.flow-card .flow-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--card-color, var(--blue));
+  margin-bottom: 4px;
+}
+.flow-card .flow-algo {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.flow-card .flow-desc {
+  font-size: 13px;
+  color: #8b949e;
+}
+
+.flow-card .flow-arrow-right {
+  color: var(--muted);
+  font-size: 20px;
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+
+.flow-card:hover .flow-arrow-right { transform: translateX(4px); color: var(--card-color, var(--blue)); }
+
+/* ════════════════════════════════════
+   DEEP DIVE OVERLAY
+════════════════════════════════════ */
+#deep-layer {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 1000;
+  overflow-y: auto;
+  animation: slideIn 0.25s ease;
+}
+
+#deep-layer.active { display: block; }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── DEEP HEADER ── */
+.deep-header {
+  position: sticky;
+  top: 0;
+  background: rgba(13,17,23,0.95);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 10;
+}
+
+.back-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 14px;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.back-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+.deep-header-title {
+  font-size: clamp(14px, 2vw, 18px);
+  font-weight: 700;
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.deep-header-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* ── DEEP CONTENT ── */
+.deep-content {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+}
+
+/* ── HERO ── */
+.deep-hero {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.deep-hero .big-icon { font-size: 56px; margin-bottom: 12px; display: block; }
+.deep-hero h2 {
+  font-size: clamp(20px, 3.5vw, 30px);
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  margin-bottom: 8px;
+}
+.deep-hero .tagline {
+  font-size: 14px;
+  color: var(--muted);
+  max-width: 500px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* ── CONCEPT BLOCKS ── */
+.concept {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.concept-head {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.concept-num {
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  flex-shrink: 0;
+  color: #fff;
+}
+
+.concept-body { padding: 18px 20px; }
+
+/* ── FORMULA BOX ── */
+.formula {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 2;
+  margin: 12px 0;
+  overflow-x: auto;
+}
+
+.f-comment { color: #4a5568; }
+.f-key     { color: var(--yellow); }
+.f-value   { color: var(--green); }
+.f-op      { color: var(--blue); }
+.f-warn    { color: var(--orange); }
+.f-result  { color: var(--teal); }
+.f-danger  { color: var(--red); }
+
+/* ── CALLOUT ── */
+.callout {
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 12px 0;
+  font-size: 14px;
+  line-height: 1.7;
+  border-left: 4px solid;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.callout-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+
+.callout.info   { background: var(--blue-bg);   border-color: var(--blue);   color: #8bb8ff; }
+.callout.tip    { background: var(--green-bg);   border-color: var(--green);  color: #7de095; }
+.callout.warn   { background: var(--orange-bg);  border-color: var(--orange); color: #f8b06a; }
+.callout.danger { background: var(--red-bg);     border-color: var(--red);    color: #ff8080; }
+.callout.purple { background: var(--purple-bg);  border-color: var(--purple); color: #d0a8ff; }
+.callout.teal   { background: var(--teal-bg);    border-color: var(--teal);   color: #6ae8e2; }
+
+/* ── VISUAL FLOW ── */
+.vflow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin: 16px 0;
+}
+
+.vflow-node {
+  border: 1.5px solid;
+  border-radius: 12px;
+  padding: 14px 20px;
+  text-align: center;
+  width: 100%;
+  max-width: 380px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.vflow-arrow {
+  color: var(--muted);
+  font-size: 24px;
+  line-height: 1;
+  padding: 4px 0;
+}
+
+.vflow-label {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+  margin-top: 2px;
+}
+
+/* ── COMPARISON TABLE ── */
+.comp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 12px 0;
+}
+
+.comp-table th {
+  background: var(--surface2);
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  font-weight: 700;
+  text-align: left;
+}
+
+.comp-table td {
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  vertical-align: top;
+  color: #8b949e;
+}
+
+.comp-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* ── PILL TAGS ── */
+.pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 20px;
+  border: 1px solid;
+  vertical-align: middle;
+  margin: 2px;
+}
+
+.pill.blue   { border-color: var(--blue);   color: var(--blue);   background: var(--blue-bg); }
+.pill.green  { border-color: var(--green);  color: var(--green);  background: var(--green-bg); }
+.pill.orange { border-color: var(--orange); color: var(--orange); background: var(--orange-bg); }
+.pill.purple { border-color: var(--purple); color: var(--purple); background: var(--purple-bg); }
+.pill.teal   { border-color: var(--teal);   color: var(--teal);   background: var(--teal-bg); }
+.pill.yellow { border-color: var(--yellow); color: var(--yellow); background: var(--yellow-bg); }
+.pill.red    { border-color: var(--red);    color: var(--red);    background: var(--red-bg); }
+
+/* ── STEP TRACKER ── */
+.step-tracker {
+  display: flex;
+  gap: 0;
+  margin: 20px 0;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.st-step {
+  flex: 1;
+  min-width: 80px;
+  text-align: center;
+  padding: 10px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 3px solid var(--border);
+  transition: all 0.2s;
+  cursor: default;
+}
+
+.st-step.active {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+}
+
+/* ── MINI TABLE ── */
+.mini-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+.mini-table th { background: var(--surface2); padding: 8px 12px; border: 1px solid var(--border); font-weight: 700; text-align: left; color: var(--muted); font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+.mini-table td { padding: 8px 12px; border: 1px solid var(--border); color: #8b949e; }
+.mini-table td.mono { font-family: var(--mono); font-size: 12px; color: var(--teal); }
+.mini-table td.hl { color: var(--text); font-weight: 600; }
+
+/* ── BREADCRUMB ── */
+.breadcrumb {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 12px; color: var(--muted); margin-bottom: 20px;
+}
+.breadcrumb span { color: var(--blue); font-weight: 600; }
+
+/* ── RESPONSIVE ── */
+@media(max-width: 500px) {
+  .deep-header { padding: 12px 14px; }
+  .deep-content { padding: 20px 14px 60px; }
+  .concept-body { padding: 14px; }
+}
+
+/* ── ANIMATION ── */
+@keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:none} }
+.deep-content { animation: fadeUp 0.3s ease; }
+
+/* ── DIVIDER ── */
+.divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+p { color: #8b949e; line-height: 1.7; font-size: 14px; }
+strong { color: var(--text); }
+
+/* ── SIRI BUTTON ── */
+#siri-btn {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 1px;
+  z-index: 9999;
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+  background: radial-gradient(circle at 30% 30%, #a78bfa, #3b82f6, #06b6d4);
+  box-shadow:
+    0 0 0 0 rgba(139, 92, 246, 0.7),
+    0 0 20px rgba(59, 130, 246, 0.5);
+  animation: siri-glow 2s infinite;
+}
+
+#siri-btn.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+#siri-btn:hover {
+  transform: scale(1.12);
+  box-shadow: 0 0 0 6px rgba(139,92,246,0.25), 0 0 32px rgba(59,130,246,0.7);
+}
+
+@keyframes siri-glow {
+  0%   { box-shadow: 0 0 0 0 rgba(139,92,246,0.7), 0 0 20px rgba(59,130,246,0.4); }
+  50%  { box-shadow: 0 0 0 10px rgba(139,92,246,0), 0 0 36px rgba(6,182,212,0.7); }
+  100% { box-shadow: 0 0 0 0 rgba(139,92,246,0.7), 0 0 20px rgba(59,130,246,0.4); }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════
+     OUTER MAP LAYER
+════════════════════════════════════════════════════════ -->
+<div id="map-layer">
+  <div class="map-header">
+    <div class="header-pill">NIST SP 800-38D · AES-GCM</div>
+    <h1>AES-<span>GCM</span> Visual Guide</h1>
+    <p>Click on any piece below to understand it deeply — one idea at a time.</p>
+    <div class="tap-hint"><div class="dot"></div> Every card is clickable — tap to explore</div>
+  </div>
+
+  <div class="map-content">
+
+    <!-- ROW 0: WHAT IS THIS? -->
+    <div class="map-section-label">Start Here</div>
+    <div class="card-grid col-2" style="margin-bottom:28px;">
+      <div class="node-card" style="--card-color: var(--blue)" onclick="open_deep('what')">
+        <span class="click-hint">Click to explore →</span>
+        <span class="node-icon">🔐</span>
+        <div class="node-title">What is AES-GCM?</div>
+        <div class="node-subtitle">The big picture</div>
+        <div class="node-desc">One algorithm that encrypts your data AND proves nobody tampered with it.</div>
+        <div class="node-tags"><span class="node-tag">Overview</span><span class="node-tag">Why it matters</span></div>
+      </div>
+      <div class="node-card" style="--card-color: var(--yellow)" onclick="open_deep('inputs')">
+        <span class="click-hint">Click to explore →</span>
+        <span class="node-icon">📦</span>
+        <div class="node-title">What goes in? What comes out?</div>
+        <div class="node-subtitle">K · IV · P · A → C · T</div>
+        <div class="node-desc">Every variable explained in plain English. Know your inputs and outputs before anything else.</div>
+        <div class="node-tags"><span class="node-tag">K = Key</span><span class="node-tag">IV = Nonce</span><span class="node-tag">P, A, C, T</span></div>
+      </div>
+    </div>
+
+    <!-- ROW 1: BUILDING BLOCKS -->
+    <div class="map-section-label">Mathematical Building Blocks (§6)</div>
+    <div class="card-grid col-2" style="margin-bottom:10px;">
+      <div class="node-card" style="--card-color: var(--teal)" onclick="open_deep('aes')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">🧱</span>
+        <div class="node-title">Block Cipher CIPH_K</div>
+        <div class="node-subtitle">§5.1 — The underlying AES primitive</div>
+        <div class="node-desc">Takes any 128-bit input, returns a 128-bit encrypted output. 128-bit block size required. Only the forward direction is used in GCM.</div>
+        <div class="node-tags"><span class="node-tag">128-bit block</span><span class="node-tag">§5.1</span></div>
+      </div>
+      <div class="node-card" style="--card-color: var(--orange)" onclick="open_deep('incs')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">🔢</span>
+        <div class="node-title">Incrementing Function inc_s(X)</div>
+        <div class="node-subtitle">§6.2 — Counter advancement</div>
+        <div class="node-desc">Increments only the rightmost s bits of a block, leaving the left bits unchanged. GCM uses inc₃₂ to advance counter blocks between data blocks.</div>
+        <div class="node-tags"><span class="node-tag">inc₃₂</span><span class="node-tag">§6.2</span></div>
+      </div>
+    </div>
+    <div class="card-grid col-3">
+      <div class="node-card" style="--card-color: var(--yellow)" onclick="open_deep('gfmul')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">✖️</span>
+        <div class="node-title">Algorithm 1 — Block Multiplication X•Y</div>
+        <div class="node-subtitle">§6.3 — GF(2¹²⁸) multiply</div>
+        <div class="node-desc">Multiplies two 128-bit blocks as elements of GF(2¹²⁸). The "•" operation powers the entire GHASH authentication function.</div>
+        <div class="node-tags"><span class="node-tag">Alg 1</span><span class="node-tag">GF(2¹²⁸)</span><span class="node-tag">§6.3</span></div>
+      </div>
+      <div class="node-card" style="--card-color: var(--purple)" onclick="open_deep('h')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">🔑</span>
+        <div class="node-title">Hash Subkey H</div>
+        <div class="node-subtitle">H = CIPH_K(0¹²⁸)</div>
+        <div class="node-desc">Generated once per key by encrypting 128 zero bits. The secret multiplier in every GHASH call — losing H breaks all authentication.</div>
+        <div class="node-tags"><span class="node-tag">Once per key</span><span class="node-tag">§5.3</span></div>
+      </div>
+      <div class="node-card" style="--card-color: var(--orange)" onclick="open_deep('j0')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">🎯</span>
+        <div class="node-title">Pre-Counter Block J₀</div>
+        <div class="node-subtitle">IV → J₀ · §7.1 Step 2</div>
+        <div class="node-desc">Derived from the IV. Reserved for the tag. Encryption starts at inc₃₂(J₀). The two paths depend on whether len(IV)=96 or not.</div>
+        <div class="node-tags"><span class="node-tag">96-bit IV path</span><span class="node-tag">GHASH path</span></div>
+      </div>
+    </div>
+
+    <!-- CONNECTOR -->
+    <div class="flow-connector" style="margin: 20px 0;">
+      <div class="arrow">↓</div>
+      <span>These primitives compose the five NIST algorithms below</span>
+      <div class="arrow">↓</div>
+    </div>
+
+    <!-- ROW 2: ALGORITHMS -->
+    <div class="map-section-label">The Five Algorithms — NIST SP 800-38D §6–7</div>
+
+    <div class="flow-card" style="--card-color: var(--yellow); border-color: rgba(227,179,65,0.35); background: rgba(227,179,65,0.04)" onclick="open_deep('gfmul')">
+      <div class="flow-icon">✖️</div>
+      <div class="flow-body">
+        <div class="flow-title">Algorithm 1 — X•Y (Block Multiplication)</div>
+        <div class="flow-algo">§6.3 · Input: blocks X, Y → Output: block X•Y</div>
+        <div class="flow-desc">Computes GF(2¹²⁸) multiplication using the reduction polynomial R = 11100001‖0¹²⁰. Operates bit-by-bit via shift and conditional XOR with R. Used exclusively inside GHASH.</div>
+      </div>
+      <div class="flow-arrow-right">→</div>
+    </div>
+
+    <div class="flow-card" style="--card-color: var(--teal); border-color: rgba(57,208,196,0.3); background: rgba(57,208,196,0.04)" onclick="open_deep('ghash')">
+      <div class="flow-icon">🌊</div>
+      <div class="flow-body">
+        <div class="flow-title">Algorithm 2 — GHASH_H(X)</div>
+        <div class="flow-algo">§6.4 · Prerequisite: block H · Input: bit string X where len(X) = 128m</div>
+        <div class="flow-desc">Iteratively XORs and multiplies 128-bit blocks with H in GF(2¹²⁸). Produces a 128-bit fingerprint. Any single-bit change to X changes the output completely.</div>
+      </div>
+      <div class="flow-arrow-right">→</div>
+    </div>
+
+    <div class="flow-card" style="--card-color: var(--purple); border-color: rgba(188,140,255,0.3); background: rgba(188,140,255,0.04)" onclick="open_deep('gctr')">
+      <div class="flow-icon">🔄</div>
+      <div class="flow-body">
+        <div class="flow-title">Algorithm 3 — GCTR_K(ICB, X)</div>
+        <div class="flow-algo">§6.5 · Input: initial counter block ICB, bit string X of arbitrary length</div>
+        <div class="flow-desc">AES-CTR mode. Encrypts counters with CIPH_K, XORs keystream with X. Works on any length without padding. Identical call for both encryption and decryption.</div>
+      </div>
+      <div class="flow-arrow-right">→</div>
+    </div>
+
+    <div class="flow-card" style="--card-color: var(--blue); border-color: rgba(88,166,255,0.4); background: rgba(88,166,255,0.06)" onclick="open_deep('gcmae')">
+      <div class="flow-icon">🔒</div>
+      <div class="flow-body">
+        <div class="flow-title">Algorithm 4 — GCM-AE_K(IV, P, A)</div>
+        <div class="flow-algo">§7.1 · Output: ciphertext C and authentication tag T</div>
+        <div class="flow-desc">The top-level authenticated encryption function. Computes H and J₀, calls GCTR to encrypt P → C, builds GHASH input S from A and C, computes T = MSB_t(GCTR_K(J₀, S)).</div>
+      </div>
+      <div class="flow-arrow-right">→</div>
+    </div>
+
+    <div class="flow-card" style="--card-color: var(--green); border-color: rgba(63,185,80,0.4); background: rgba(63,185,80,0.06)" onclick="open_deep('gcmad')">
+      <div class="flow-icon">🔓</div>
+      <div class="flow-body">
+        <div class="flow-title">Algorithm 5 — GCM-AD_K(IV, C, A, T)</div>
+        <div class="flow-algo">§7.2 · Output: plaintext P or FAIL</div>
+        <div class="flow-desc">Authenticated decryption. Validates lengths, decrypts C → P, recomputes T′. Returns P only if T′ = T. Returns FAIL if any input was tampered with.</div>
+      </div>
+      <div class="flow-arrow-right">→</div>
+    </div>
+
+    <!-- ROW 2b: GMAC -->
+    <div class="map-section-label" style="margin-top:8px;">Specialization</div>
+    <div class="card-grid col-2" style="margin-bottom:24px;">
+      <div class="node-card" style="--card-color: var(--teal)" onclick="open_deep('gmac')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">🏷️</span>
+        <div class="node-title">GMAC — Authentication Only</div>
+        <div class="node-subtitle">§5.2 — GCM with P = empty string</div>
+        <div class="node-desc">When plaintext is empty, GCM becomes GMAC — a pure MAC that authenticates non-confidential data A without encrypting anything.</div>
+        <div class="node-tags"><span class="node-tag">P = ""</span><span class="node-tag">MAC only</span><span class="node-tag">§5.2</span></div>
+      </div>
+      <div class="node-card" style="--card-color: var(--blue)" onclick="open_deep('taglength')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">📏</span>
+        <div class="node-title">Tag Length t — Security Parameter</div>
+        <div class="node-subtitle">§5.2.1.2 — Allowed values</div>
+        <div class="node-desc">t ∈ {128, 120, 112, 104, 96, 64, 32}. Shorter tags = weaker authentication. NIST requires special constraints for 32-bit and 64-bit tags.</div>
+        <div class="node-tags"><span class="node-tag">128-bit best</span><span class="node-tag">Appendix B &amp; C</span></div>
+      </div>
+    </div>
+
+    <!-- ROW 3: SECURITY & REQUIREMENTS -->
+    <div class="map-section-label">Security Requirements (§8 + Appendices)</div>
+    <div class="card-grid col-3">
+      <div class="node-card" style="--card-color: var(--blue)" onclick="open_deep('conf')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">🙈</span>
+        <div class="node-title">Confidentiality</div>
+        <div class="node-subtitle">§5.3 — CTR mode via GCTR</div>
+        <div class="node-desc">GCTR keystream is indistinguishable from random without K. Ciphertext reveals nothing about plaintext.</div>
+        <div class="node-tags"><span class="node-tag">CTR mode</span><span class="node-tag">Keystream</span></div>
+      </div>
+      <div class="node-card" style="--card-color: var(--green)" onclick="open_deep('integ')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">🛡️</span>
+        <div class="node-title">Authentication Assurance</div>
+        <div class="node-subtitle">Appendix B — Tag security analysis</div>
+        <div class="node-desc">Forgery probability ≈ n/2ᵗ. Each failed forgery leaks information about H. Understand why tag length matters.</div>
+        <div class="node-tags"><span class="node-tag">GHASH</span><span class="node-tag">Appendix B</span></div>
+      </div>
+      <div class="node-card" style="--card-color: var(--red)" onclick="open_deep('ivreuse')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">⚠️</span>
+        <div class="node-title">IV Uniqueness Requirement</div>
+        <div class="node-subtitle">§8 + Appendix A — Critical rule</div>
+        <div class="node-desc">Prob(same IV, same key) ≤ 2⁻³². IV reuse leaks H → forgery becomes trivial. Two safe constructions: deterministic and RBG-based.</div>
+        <div class="node-tags"><span class="node-tag">§8 Critical</span><span class="node-tag">Appendix A</span></div>
+      </div>
+    </div>
+    <div class="card-grid col-2" style="margin-top:10px;">
+      <div class="node-card" style="--card-color: var(--orange)" onclick="open_deep('ivconstruct')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">🏗️</span>
+        <div class="node-title">IV Construction Methods</div>
+        <div class="node-subtitle">§8.2 — Two NIST-approved frameworks</div>
+        <div class="node-desc">Deterministic: fixed field ‖ invocation field. RBG-based: random field ≥ 96 bits from an approved RBG. Both guarantee uniqueness differently.</div>
+        <div class="node-tags"><span class="node-tag">§8.2.1 Deterministic</span><span class="node-tag">§8.2.2 RBG</span></div>
+      </div>
+      <div class="node-card" style="--card-color: var(--purple)" onclick="open_deep('replay')">
+        <span class="click-hint">Click →</span>
+        <span class="node-icon">🔁</span>
+        <div class="node-title">Replay Attack Protection</div>
+        <div class="node-subtitle">Appendix D — Beyond authentication</div>
+        <div class="node-desc">GCM authenticates data but does not inherently prevent replay. Use sequence numbers or timestamps in AAD to detect replayed messages.</div>
+        <div class="node-tags"><span class="node-tag">Appendix D</span><span class="node-tag">Use AAD</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════
+     DEEP DIVE LAYER
+════════════════════════════════════════════════════════ -->
+<div id="deep-layer">
+  <div class="deep-header">
+    <button class="back-btn" onclick="close_deep()">← Back to Map</button>
+    <div class="deep-header-title" id="deep-title">Deep Dive</div>
+    <div class="deep-header-sub" id="deep-ref">NIST SP 800-38D</div>
+  </div>
+  <div class="deep-content" id="deep-content"></div>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════
+// DEEP DIVE CONTENT DEFINITIONS
+// ════════════════════════════════════════════════════════
+
+const DEEP = {
+
+// ── WHAT IS AES-GCM ──────────────────────────────────
+what: {
+  title: 'What is AES-GCM?',
+  ref: 'Overview',
+  html: `
+<div class="deep-hero" style="border-color: rgba(88,166,255,0.3);">
+  <span class="big-icon">🔐</span>
+  <h2 style="color:var(--blue)">AES-GCM</h2>
+  <p class="tagline">One algorithm. Two jobs.<br>Encrypts your data. Proves it wasn't tampered with.</p>
+</div>
+
+<div class="concept t-blue">
+  <div class="concept-head" style="background:var(--blue-bg); color:var(--blue)">
+    <div class="concept-num" style="background:var(--blue)">1</div>
+    The Problem GCM Solves
+  </div>
+  <div class="concept-body">
+    <p>Imagine you send an encrypted message. The receiver can decrypt it — but how do they know nobody changed the ciphertext in transit? A clever attacker could flip bits in the ciphertext, and the decryption would produce <em>wrong</em> plaintext with no warning.</p>
+    <div class="callout warn" style="margin-top:12px">
+      <div class="callout-icon">⚠️</div>
+      <div><strong>Encryption alone ≠ Security.</strong> Without authentication, an attacker can silently modify encrypted data. You'd decrypt garbage and never know.</div>
+    </div>
+    <div class="callout tip" style="margin-top:8px">
+      <div class="callout-icon">✅</div>
+      <div><strong>GCM solves this</strong> by producing an authentication tag T alongside the ciphertext. If anything changes — even one bit — T won't match, and the receiver rejects the message entirely.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--blue)">2</div>
+    The Two Parts of AES-GCM
+  </div>
+  <div class="concept-body">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:12px">
+      <div style="background:var(--blue-bg); border:1px solid var(--blue); border-radius:12px; padding:16px; text-align:center">
+        <div style="font-size:28px; margin-bottom:8px">🔄</div>
+        <div style="color:var(--blue); font-weight:700; font-size:14px; margin-bottom:6px">AES-CTR</div>
+        <div style="font-size:12px; color:#8b949e">Counter mode encryption. Scrambles plaintext P into ciphertext C that looks random.</div>
+        <div style="margin-top:8px"><span class="pill blue">GCTR</span></div>
+      </div>
+      <div style="background:var(--teal-bg); border:1px solid var(--teal); border-radius:12px; padding:16px; text-align:center">
+        <div style="font-size:28px; margin-bottom:8px">🌊</div>
+        <div style="color:var(--teal); font-weight:700; font-size:14px; margin-bottom:6px">GHASH</div>
+        <div style="font-size:12px; color:#8b949e">Galois Field hashing. Produces a 128-bit tag T that fingerprints both C and your headers A.</div>
+        <div style="margin-top:8px"><span class="pill teal">GHASH</span></div>
+      </div>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">💡</div>
+      <div>GCM stands for <strong>Galois/Counter Mode</strong>. The "Galois" part is GHASH (authentication). The "Counter" part is CTR mode encryption. Together they give you <strong>Authenticated Encryption with Associated Data (AEAD)</strong>.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--purple)">3</div>
+    The Three Security Properties (CIA)
+  </div>
+  <div class="concept-body">
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px">
+      <div style="border:1px solid var(--blue); border-radius:10px; padding:14px; text-align:center">
+        <div style="font-size:22px; font-weight:800; color:var(--blue); font-family:var(--sans)">C</div>
+        <div style="font-weight:700; color:var(--blue); font-size:12px; margin:4px 0">Confidentiality</div>
+        <div style="font-size:11px; color:var(--muted)">Nobody can read C without the key K</div>
+      </div>
+      <div style="border:1px solid var(--green); border-radius:10px; padding:14px; text-align:center">
+        <div style="font-size:22px; font-weight:800; color:var(--green); font-family:var(--sans)">I</div>
+        <div style="font-weight:700; color:var(--green); font-size:12px; margin:4px 0">Integrity</div>
+        <div style="font-size:11px; color:var(--muted)">Any modification to C or A is detected via T</div>
+      </div>
+      <div style="border:1px solid var(--purple); border-radius:10px; padding:14px; text-align:center">
+        <div style="font-size:22px; font-weight:800; color:var(--purple); font-family:var(--sans)">A</div>
+        <div style="font-weight:700; color:var(--purple); font-size:12px; margin:4px 0">Authenticity</div>
+        <div style="font-size:11px; color:var(--muted)">Only K holders can produce a valid T</div>
+      </div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── INPUTS / OUTPUTS ─────────────────────────────────
+inputs: {
+  title: 'Inputs & Outputs — What goes in and what comes out',
+  ref: 'Variables',
+  html: `
+<div class="deep-hero" style="border-color:rgba(227,179,65,0.3)">
+  <span class="big-icon">📦</span>
+  <h2 style="color:var(--yellow)">Every Variable, Explained</h2>
+  <p class="tagline">Before understanding the algorithm, know what each symbol means.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--yellow-bg); color:var(--yellow)">
+    <div class="concept-num" style="background:var(--yellow); color:#000">↓</div>
+    INPUTS — What you provide
+  </div>
+  <div class="concept-body">
+    <table class="mini-table">
+      <tr><th>Symbol</th><th>Name</th><th>Size</th><th>What it is</th></tr>
+      <tr>
+        <td class="mono">K</td><td class="hl">Secret Key</td><td>128/192/256 bits</td>
+        <td>Your AES key. <strong>Never transmitted.</strong> Both sender and receiver must already have it. This is the master secret — everything depends on K.</td>
+      </tr>
+      <tr>
+        <td class="mono">IV</td><td class="hl">Initialization Vector (Nonce)</td><td>Usually 96 bits</td>
+        <td>A unique value per message. Think of it as a "message number." <strong>Must never repeat</strong> with the same K. Most apps use a random 96-bit value.</td>
+      </tr>
+      <tr>
+        <td class="mono">P</td><td class="hl">Plaintext</td><td>Any length</td>
+        <td>The actual data you want to keep secret. This is what gets encrypted into ciphertext C.</td>
+      </tr>
+      <tr>
+        <td class="mono">A</td><td class="hl">Additional Auth Data (AAD)</td><td>Any length</td>
+        <td>Metadata that travels <em>in the open</em> (not encrypted) but is authenticated. Example: packet headers, sender ID, timestamps. If tampered, the tag T fails.</td>
+      </tr>
+    </table>
+    <div class="callout info" style="margin-top:10px">
+      <div class="callout-icon">💡</div>
+      <div><strong>Why AAD?</strong> Imagine sending a message where the "From" and "To" fields must be readable by routers but must not be forged. AAD lets you authenticate that metadata without encrypting it.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--green-bg); color:var(--green)">
+    <div class="concept-num" style="background:var(--green)">↑</div>
+    OUTPUTS — What you get back
+  </div>
+  <div class="concept-body">
+    <table class="mini-table">
+      <tr><th>Symbol</th><th>Name</th><th>Size</th><th>What it is</th></tr>
+      <tr>
+        <td class="mono">C</td><td class="hl">Ciphertext</td><td>Same as P</td>
+        <td>Encrypted version of P. Looks like random bytes. Same length as P — GCM never adds padding.</td>
+      </tr>
+      <tr>
+        <td class="mono">T</td><td class="hl">Authentication Tag</td><td>Up to 128 bits</td>
+        <td>A cryptographic fingerprint of (C, A, K, IV). If anyone modifies C or A, T won't match. NIST recommends 96–128 bits.</td>
+      </tr>
+    </table>
+    <div class="callout tip" style="margin-top:10px">
+      <div class="callout-icon">📤</div>
+      <div><strong>What you transmit over the network:</strong> IV + C + A + T. The key K stays secret with both parties.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--purple)">?</div>
+    Quick Symbol Reference
+  </div>
+  <div class="concept-body">
+    <table class="mini-table">
+      <tr><th>Symbol</th><th>Meaning</th></tr>
+      <tr><td class="mono">‖</td><td>Concatenate (join two strings): 01 ‖ 10 = 0110</td></tr>
+      <tr><td class="mono">⊕</td><td>XOR (flip bits where different): 1010 ⊕ 1100 = 0110</td></tr>
+      <tr><td class="mono">•</td><td>GF(2¹²⁸) multiply (special field multiplication)</td></tr>
+      <tr><td class="mono">0ⁿ</td><td>n zero bits: 0¹²⁸ = 128 zeros</td></tr>
+      <tr><td class="mono">[x]₆₄</td><td>Represent x as a 64-bit binary number</td></tr>
+      <tr><td class="mono">MSB_t(X)</td><td>The leftmost t bits of X</td></tr>
+      <tr><td class="mono">⌈x⌉</td><td>Ceiling — round up: ⌈3.2⌉ = 4</td></tr>
+    </table>
+  </div>
+</div>
+`},
+
+// ── AES BLOCK CIPHER ─────────────────────────────────
+aes: {
+  title: 'AES Block Cipher — CIPH_K',
+  ref: 'Primitive',
+  html: `
+<div class="deep-hero" style="border-color:rgba(57,208,196,0.3)">
+  <span class="big-icon">🧱</span>
+  <h2 style="color:var(--teal)">CIPH_K(X)</h2>
+  <p class="tagline">The foundation of everything. AES encrypts one 128-bit block at a time.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--teal-bg); color:var(--teal)">
+    <div class="concept-num" style="background:var(--teal); color:#000">1</div>
+    What CIPH_K does
+  </div>
+  <div class="concept-body">
+    <p>CIPH_K is just AES encryption. Feed it a 128-bit input block X and your key K — it produces a 128-bit scrambled output.</p>
+    <div class="formula">
+<span class="f-key">CIPH_K</span><span class="f-op">(</span><span class="f-value">X</span><span class="f-op">)</span> → 128-bit encrypted block
+<span class="f-comment">// X = any 128-bit input and K = your AES key (128, 192, or 256 bits)</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">🔬</div>
+      <div>AES is a <strong>block cipher</strong> — it always works on exactly 128 bits at a time. To encrypt longer data, GCM runs AES on many counter values and uses the results as a keystream.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--teal); color:#000">2</div>
+    Why it's the foundation
+  </div>
+  <div class="concept-body">
+    <p>Everything in GCM ultimately calls CIPH_K. Here's where it's used:</p>
+    <table class="mini-table" style="margin-top:10px">
+      <tr><th>Used in</th><th>Purpose</th></tr>
+      <tr><td class="mono">H = CIPH_K(0¹²⁸)</td><td>Computing the hash subkey H (once per key)</td></tr>
+      <tr><td class="mono">GCTR step 6</td><td>Encrypt each counter block to make the keystream</td></tr>
+      <tr><td class="mono">Tag computation</td><td>Encrypt the GHASH result S to produce tag T</td></tr>
+    </table>
+    <div class="callout tip" style="margin-top:10px">
+      <div class="callout-icon">💡</div>
+      <div><strong>Key insight:</strong> AES is never applied directly to your plaintext in GCM. It always encrypts <em>counter blocks</em> or special values. The keystream it produces is XORed with your data.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── HASH SUBKEY H ────────────────────────────────────
+h: {
+  title: 'Hash Subkey H',
+  ref: 'H = CIPH_K(0¹²⁸)',
+  html: `
+<div class="deep-hero" style="border-color:rgba(188,140,255,0.3)">
+  <span class="big-icon">🔑</span>
+  <h2 style="color:var(--purple)">H — The Hash Subkey</h2>
+  <p class="tagline">Computed once per key. Used everywhere GHASH is called.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--purple-bg); color:var(--purple)">
+    <div class="concept-num" style="background:var(--purple)">1</div>
+    How H is computed
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-key">H</span> = <span class="f-value">CIPH_K</span><span class="f-op">(</span><span class="f-result">0¹²⁸</span><span class="f-op">)</span>
+<span class="f-comment">// Encrypt 128 zero bits with your key K</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">📌</div>
+      <div>H is computed <strong>once per key</strong>. If you encrypt 1000 messages with the same K, you compute H once and reuse it for all 1000 GHASH calls. It doesn't change unless K changes.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--purple)">2</div>
+    Why H matters for authentication
+  </div>
+  <div class="concept-body">
+    <p>H is the secret ingredient in GHASH. Every multiplication in GHASH uses H:</p>
+    <div class="formula">
+Yᵢ = (Yᵢ₋₁ ⊕ Xᵢ) <span class="f-op">•</span> <span class="f-key">H</span>
+<span class="f-comment">// Without knowing H, i.e, without knowing K, an attacker cannot compute the correct GHASH output and hence cannot forge a valid authentication tag T</span>
+    </div>
+    <div class="callout warn">
+      <div class="callout-icon">⚠️</div>
+      <div><strong>If H is exposed, authentication is broken.</strong> IV reuse with the same K can leak H. This is why never reusing (K, IV) pairs is so critical.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── J0 ───────────────────────────────────────────────
+j0: {
+  title: 'Pre-Counter Block J₀',
+  ref: 'IV → J₀ · inc₃₂',
+  html: `
+<div class="deep-hero" style="border-color:rgba(240,136,62,0.3)">
+  <span class="big-icon">🎯</span>
+  <h2 style="color:var(--orange)">J₀ — The Pre-Counter Block</h2>
+  <p class="tagline">Derived from your IV. Seeds both encryption and tag computation.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--orange-bg); color:var(--orange)">
+    <div class="concept-num" style="background:var(--orange); color:#000">1</div>
+    Case 1 — 96-bit IV (the common case)
+  </div>
+  <div class="concept-body">
+    <p>If your IV is exactly 96 bits (12 bytes), J₀ is just:</p>
+    <div class="formula">
+<span class="f-key">J₀</span> = <span class="f-value">IV</span> ‖ 0³¹ ‖ 1
+<span class="f-comment">// IV (96 bits) + 31 zero bits + one "1" bit = 128 bits total</span>
+    </div>
+    <div style="display:flex; gap:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:14px 0; font-family:var(--mono); font-size:12px; text-align:center">
+      <div style="flex:6; background:var(--orange-bg); padding:12px 8px; color:var(--orange); border-right:1px solid var(--border)">
+        <div style="font-weight:700">IV</div>
+        <div style="font-size:10px; color:var(--muted); margin-top:3px">96 bits (your nonce)</div>
+      </div>
+      <div style="flex:1; background:var(--surface2); padding:12px 8px; color:var(--muted); border-right:1px solid var(--border)">
+        <div>0³¹</div>
+        <div style="font-size:10px; margin-top:3px">31 zeros</div>
+      </div>
+      <div style="flex:1; background:var(--green-bg); padding:12px 8px; color:var(--green)">
+        <div style="font-weight:700">1</div>
+        <div style="font-size:10px; margin-top:3px">counter start</div>
+      </div>
+    </div>
+    <div class="callout tip">
+      <div class="callout-icon">✅</div>
+      <div>NIST <strong>strongly recommends 96-bit IVs</strong>. This case is simple, efficient, and most implementations use it. Use random 96-bit IVs with a cryptographic RNG.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--orange); color:#000">2</div>
+    Case 2 — Any other IV length
+  </div>
+  <div class="concept-body">
+    <p>If the IV is not 96 bits, NIST runs it through GHASH:</p>
+    <div class="formula">
+s = 128⌈len(IV)/128⌉ − len(IV)
+<span class="f-comment">// Number of zero bits to pad IV to a 128-bit multiple</span> <br/>
+
+<span class="f-key">J₀</span> = <span class="f-value">GHASH_H</span>(<span class="f-op">IV</span> ‖ 0^(s+64) ‖ <span class="f-result">[len(IV)]₆₄</span>)
+<span class="f-comment">// Pad IV, add 64 zeros, then the IV's length as 64-bit integer</span>
+    </div>
+    <div class="callout warn">
+      <div class="callout-icon">⚠️</div>
+      <div>This path is less efficient and slightly weakens security bounds. Avoid it — use 96-bit IVs in practice.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--blue)">3</div>
+    inc₃₂ — How the counter increments
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-key">inc₃₂</span>(X) = X[1..96] ‖ [int(X[97..128]) + 1 mod 2³²]₃₂
+<span class="f-comment">// Left 96 bits: UNCHANGED and right 32 bits: add 1</span>
+    </div>
+    <div style="display:flex; gap:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; margin:10px 0; font-family:var(--mono); font-size:12px; text-align:center">
+      <div style="flex:3; background:var(--surface2); padding:12px 8px; color:var(--muted); border-right:1px solid var(--border)">
+        <div>X[1..96]</div>
+        <div style="font-size:10px; margin-top:3px; color:var(--green)">unchanged (nonce)</div>
+      </div>
+      <div style="flex:1; background:var(--blue-bg); padding:12px 8px; color:var(--blue)">
+        <div style="font-weight:700">X[97..128] + 1</div>
+        <div style="font-size:10px; margin-top:3px">counter increments</div>
+      </div>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">💡</div>
+      <div>So if J₀ ends in ...0001, the counter sequence is: J₀ (ends 0001), inc₃₂(J₀) ends 0002, then 0003, etc. Only the last 4 bytes change. You can process up to 2³² − 2 ≈ 4 billion 128-bit blocks per message.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── GHASH ────────────────────────────────────────────
+ghash: {
+  title: 'Algorithm 2 — GHASH_H(X)',
+  ref: 'NIST SP 800-38D · Alg 2',
+  html: `
+<div class="deep-hero" style="border-color:rgba(57,208,196,0.3)">
+  <span class="big-icon">🌊</span>
+  <h2 style="color:var(--teal)">GHASH_H(X)</h2>
+  <p class="tagline">The Galois Hash — turns any amount of data into a 128-bit fingerprint.<br>Change one bit in X → completely different output.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--teal-bg); color:var(--teal)">
+    <div class="concept-num" style="background:var(--teal); color:#000">!</div>
+    Before we start — what GHASH needs
+  </div>
+  <div class="concept-body">
+    <table class="mini-table">
+      <tr><th>What</th><th>Value</th><th>Comes from</th></tr>
+      <tr><td class="hl">H</td><td>Hash subkey (128 bits)</td><td>CIPH_K(0¹²⁸) — computed once from K</td></tr>
+      <tr><td class="hl">X</td><td>Input data</td><td>Must be a multiple of 128 bits (GCM-AE pads it before calling)</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--teal); color:#000">1</div>
+    Step 1 — Split X into 128-bit blocks
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+X = X₁ ‖ X₂ ‖ … ‖ Xₘ
+<span class="f-comment">// Each Xᵢ is exactly 128 bits</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">✂️</div>
+      <div>X must already be padded to a multiple of 128 bits before calling GHASH. GCM-AE handles all the padding before making this call — you don't have to worry about it when using GCM.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--teal); color:#000">2</div>
+    Step 2 — Initialize the accumulator
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+Y₀ = 0¹²⁸ </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--teal); color:#000">3</div>
+    Step 3 — The core loop (this is where the magic happens)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment">// For i = 1, 2, …, m:</span>
+Yᵢ = (Yᵢ₋₁ <span class="f-op">⊕</span> Xᵢ) <span class="f-op">•</span> <span class="f-key">H</span>
+    </div>
+    <p style="margin:12px 0">Two things happen every iteration:</p>
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <div style="background:var(--blue-bg); border:1px solid var(--blue); border-radius:10px; padding:14px; display:flex; gap:12px; align-items:flex-start">
+        <div style="background:var(--blue); color:#000; font-weight:800; font-size:13px; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0">⊕</div>
+        <div>
+          <div style="color:var(--blue); font-weight:700; margin-bottom:4px">XOR: Yᵢ₋₁ ⊕ Xᵢ</div>
+          <div style="font-size:13px; color:#8b949e">Mix the current block Xᵢ into the running accumulator. This "adds in" the new block's contribution. XOR is simple — the interesting part is what happens next.</div>
+        </div>
+      </div>
+      <div style="background:var(--teal-bg); border:1px solid var(--teal); border-radius:10px; padding:14px; display:flex; gap:12px; align-items:flex-start">
+        <div style="background:var(--teal); color:#000; font-weight:800; font-size:13px; width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0">•</div>
+        <div>
+          <div style="color:var(--teal); font-weight:700; margin-bottom:4px">GF multiply by H</div>
+          <div style="font-size:13px; color:#8b949e">Multiply the XOR result by H in GF(2¹²⁸). This is not regular multiplication — it's a special operation over a Galois field. The result is that every bit of the input influences every bit of the output in a complex, non-reversible way.</div>
+        </div>
+      </div>
+    </div>
+    <div class="callout purple" style="margin-top:12px">
+      <div class="callout-icon">🎓</div>
+      <div><strong>What is GF(2¹²⁸) multiplication?</strong> Each 128-bit value is treated as a polynomial with binary coefficients (e.g. 1011 = x³+x+1). Multiplication is polynomial multiply, then reduce mod the irreducible polynomial x¹²⁸+x⁷+x²+x+1. <strong>You don't need to understand the math</strong> — just know it creates a complex, non-linear mixing that makes GHASH secure.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--teal); color:#000">4</div>
+    Step 4 — Return the final value
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+Return <span class="f-key">Yₘ</span>
+<span class="f-comment">// The final 128-bit accumulator value</span>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--purple)">→</div>
+    Visual trace — watching GHASH run
+  </div>
+  <div class="concept-body">
+    <div class="vflow">
+      <div class="vflow-node" style="border-color:var(--muted); color:var(--muted); background:var(--surface2)">Y₀ = 0¹²⁸ (start with zeros)</div>
+      <div class="vflow-arrow">↓</div>
+      <div class="vflow-node" style="border-color:var(--teal); color:var(--teal); background:var(--teal-bg)">
+        Y₁ = (Y₀ ⊕ X₁) • H
+        <div class="vflow-label">mix in block 1, multiply by H</div>
+      </div>
+      <div class="vflow-arrow">↓</div>
+      <div class="vflow-node" style="border-color:var(--teal); color:var(--teal); background:var(--teal-bg)">
+        Y₂ = (Y₁ ⊕ X₂) • H
+        <div class="vflow-label">mix in block 2, multiply by H</div>
+      </div>
+      <div class="vflow-arrow">↓</div>
+      <div style="color:var(--muted); font-size:13px; text-align:center; padding:4px 0">… repeat for each block …</div>
+      <div class="vflow-arrow">↓</div>
+      <div class="vflow-node" style="border-color:var(--teal); color:var(--teal); background:var(--teal-bg)">
+        Yₘ = (Yₘ₋₁ ⊕ Xₘ) • H
+        <div class="vflow-label">last block</div>
+      </div>
+      <div class="vflow-arrow">↓</div>
+      <div class="vflow-node" style="border-color:var(--green); color:var(--green); background:var(--green-bg)">Return Yₘ (128-bit fingerprint)</div>
+    </div>
+    <div class="callout tip" style="margin-top:4px">
+      <div class="callout-icon">🔐</div>
+      <div>Because of the GF multiplication, <strong>every block influences every bit of Yₘ</strong>. Change X₁ → Yₘ changes completely. This is what makes GHASH a reliable tamper detector.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── GCTR ─────────────────────────────────────────────
+gctr: {
+  title: 'Algorithm 3 — GCTR_K(ICB, X)',
+  ref: 'NIST SP 800-38D · Alg 3',
+  html: `
+<div class="deep-hero" style="border-color:rgba(188,140,255,0.3)">
+  <span class="big-icon">🔄</span>
+  <h2 style="color:var(--purple)">GCTR_K(ICB, X)</h2>
+  <p class="tagline">Counter Mode Encryption — encrypt data of any length, no padding needed.<br>Same function works for both encryption and decryption.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--purple-bg); color:var(--purple)">
+    <div class="concept-num" style="background:var(--purple)">!</div>
+    The core idea — encrypting counters, not data
+  </div>
+  <div class="concept-body">
+    <p>GCTR never applies AES directly to your plaintext. Instead:</p>
+    <div style="display:flex; flex-direction:column; gap:8px; margin:14px 0">
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 16px; font-size:13px; display:flex; align-items:center; gap:12px">
+        <span style="font-size:22px; flex-shrink:0">1️⃣</span>
+        <span>Generate counter values: ICB, ICB+1, ICB+2, … (one per 128-bit block of data)</span>
+      </div>
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 16px; font-size:13px; display:flex; align-items:center; gap:12px">
+        <span style="font-size:22px; flex-shrink:0">2️⃣</span>
+        <span>Encrypt each counter with AES → produces a 128-bit "keystream block"</span>
+      </div>
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 16px; font-size:13px; display:flex; align-items:center; gap:12px">
+        <span style="font-size:22px; flex-shrink:0">3️⃣</span>
+        <span>XOR each keystream block with the corresponding data block → ciphertext (or plaintext)</span>
+      </div>
+    </div>
+    <div class="callout tip">
+      <div class="callout-icon">✅</div>
+      <div>Since XOR is self-inverse (<code style="font-family:var(--mono)">A ⊕ B ⊕ B = A</code>), the exact same GCTR call decrypts ciphertext back to plaintext. You don't need a separate decrypt function!</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--purple)">1</div>
+    Empty input? Return empty (Step 1)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+If X is empty → return empty string Y
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--purple)">2</div>
+    Count the blocks (Steps 2–3)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+n = ⌈len(X)/128⌉
+<span class="f-comment"> // Round up to get the number of 128-bit blocks needed</span> <br/>
+
+X = X₁ ‖ X₂ ‖ … ‖ Xₙ₋₁ ‖ <span class="f-warn">Xₙ*</span>
+<span class="f-comment">// Xₙ* may be a partial block (any length 1–128 bits)</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">⭐</div>
+      <div>The asterisk on Xₙ* signals it might be short. This is handled specially in Step 7 — no padding is added to the data.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--purple)">3</div>
+    Set up counter sequence (Steps 4–5)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+CB₁ = ICB                    <span class="f-comment">← start with ICB (the initial counter block)</span> <br/>
+CB₂ = inc₃₂(CB₁)            <span class="f-comment">← increment: only the last 32 bits change</span>
+    </div>
+    <p style="margin-top:10px">The counter sequence for 4 blocks looks like:</p>
+    <div style="display:flex; gap:6px; overflow-x:auto; padding:10px 0; font-family:var(--mono); font-size:11px">
+      <div style="background:var(--purple-bg); border:1px solid var(--purple); border-radius:8px; padding:10px 14px; text-align:center; flex-shrink:0">
+        <div style="color:var(--muted); font-size:10px">CB₁</div>
+        <div style="color:var(--purple)">NONCE ‖ 0001</div>
+      </div>
+      <div style="color:var(--muted); align-self:center">→</div>
+      <div style="background:var(--purple-bg); border:1px solid var(--purple); border-radius:8px; padding:10px 14px; text-align:center; flex-shrink:0">
+        <div style="color:var(--muted); font-size:10px">CB₂</div>
+        <div style="color:var(--purple)">NONCE ‖ 0002</div>
+      </div>
+      <div style="color:var(--muted); align-self:center">→</div>
+      <div style="background:var(--purple-bg); border:1px solid var(--purple); border-radius:8px; padding:10px 14px; text-align:center; flex-shrink:0">
+        <div style="color:var(--muted); font-size:10px">CB₃</div>
+        <div style="color:var(--purple)">NONCE ‖ 0003</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--purple)">4</div>
+    Encrypt complete blocks (Step 6)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> For i = 1 to n−1 :</span>
+Yᵢ = Xᵢ <span class="f-op">⊕</span> <span class="f-value">CIPH_K</span>(CBᵢ)
+<span class="f-comment">// AES encrypts the counter and XORs it with the plaintext block</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">🔬</div>
+      <div>AES processes the counter CBᵢ, not Xᵢ. The output is the keystream. Your data is XORed with the keystream. This means AES only ever sees counters — never your actual plaintext.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--purple)">5</div>
+    Handle the last partial block (Step 7) — no padding!
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+Yₙ* = Xₙ* <span class="f-op">⊕</span> <span class="f-result">MSB_len(Xₙ*)</span>(<span class="f-value">CIPH_K</span>(CBₙ))
+<span class="f-comment">// Take only as many bits as we need and discard the rest of the keystream</span>
+    </div>
+    <div class="callout tip">
+      <div class="callout-icon">✨</div>
+      <div><strong>This is the beauty of CTR mode.</strong> No padding is ever added to your data. If P is 300 bits, C is exactly 300 bits. The keystream adapts to the data length, not the other way around.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── GCM-AE ───────────────────────────────────────────
+gcmae: {
+  title: 'Algorithm 4 — GCM-AE (Encrypt)',
+  ref: 'NIST SP 800-38D · Alg 4',
+  html: `
+<div class="deep-hero" style="border-color:rgba(88,166,255,0.4)">
+  <span class="big-icon">🔒</span>
+  <h2 style="color:var(--blue)">GCM-AE_K(IV, P, A)</h2>
+  <p class="tagline">The main encryption function.<br>Takes plaintext → returns ciphertext C and authentication tag T.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--blue-bg); color:var(--blue)">
+    <div class="concept-num" style="background:var(--blue)">!</div>
+    What happens at a glance
+  </div>
+  <div class="concept-body">
+    <div class="vflow">
+      <div class="vflow-node" style="border-color:var(--blue); color:var(--blue); background:var(--blue-bg)">
+        Inputs: K (secret key), IV (nonce), P (plaintext), A (additional data)
+      </div>
+      <div class="vflow-arrow">↓</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%; max-width:440px">
+        <div class="vflow-node" style="border-color:var(--purple); color:var(--purple); background:var(--purple-bg); text-align:center">
+          GCTR encrypts P<br><span style="font-size:11px; color:var(--muted)">produces C</span>
+        </div>
+        <div class="vflow-node" style="border-color:var(--teal); color:var(--teal); background:var(--teal-bg); text-align:center">
+          GHASH over A + C<br><span style="font-size:11px; color:var(--muted)">produces tag T</span>
+        </div>
+      </div>
+      <div class="vflow-arrow">↓</div>
+      <div class="vflow-node" style="border-color:var(--green); color:var(--green); background:var(--green-bg)">
+        Output: C (ciphertext) + T (tag)
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--blue)">1</div>
+    Step 1 — Compute H (hash subkey)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-key">H</span> = <span class="f-value">CIPH_K</span>(0¹²⁸)
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--blue)">2</div>
+    Step 2 — Compute J₀ from IV
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> If IV is 96 bits :</span>
+<span class="f-key">J₀</span> = IV ‖ 0³¹ ‖ 1
+<span class="f-comment">// Otherwise: run IV through GHASH (see section J₀)</span>
+    </div>
+    <div class="callout warn">
+      <div class="callout-icon">⚠️</div>
+      <div>J₀ is computed here but <strong>held in reserve</strong> for Step 6. The counter used for encrypting P starts at inc₃₂(J₀), not J₀ itself. J₀ is exclusively for the tag computation.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--blue)">3</div>
+    Step 3 — Encrypt P to get C
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-key">C</span> = <span class="f-value">GCTR_K</span>(<span class="f-warn">inc₃₂(J₀)</span>, P)
+<span class="f-comment">// Start counter at inc₃₂(J₀) — NOT J₀ itself!</span> <br/>
+<span class="f-comment">// GCTR uses AES-CTR to encrypt plaintext P</span>
+    </div>
+    <div class="callout purple" style="margin-top:8px">
+      <div class="callout-icon">🤔</div>
+      <div><strong>Why inc₃₂(J₀) and not J₀?</strong><br>
+      J₀ is saved for the tag in Step 6. If encryption started at J₀, the first keystream block would be CIPH_K(J₀) — the same value used to encrypt the GHASH output S for the tag. This overlap would let an attacker potentially extract the GHASH value, breaking authentication. Starting at inc₃₂(J₀) keeps them completely separate.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--blue)">4</div>
+    Steps 4–5 — Build the GHASH input S
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+u = 128⌈len(C)/128⌉ − len(C)   <span class="f-comment">← zeros to pad C to 128-bit multiple</span> <br/>
+v = 128⌈len(A)/128⌉ − len(A)   <span class="f-comment">← zeros to pad A to 128-bit multiple</span> <br/>
+
+<span class="f-key">S</span> = <span class="f-value">GHASH_H</span>( A ‖ 0ᵛ ‖ C ‖ 0ᵘ ‖ [len(A)]₆₄ ‖ [len(C)]₆₄ )
+    </div>
+    <p style="margin:12px 0">The input to GHASH is laid out like this:</p>
+    <div style="display:flex; gap:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; font-family:var(--mono); font-size:11px; text-align:center; overflow-x:auto">
+      <div style="flex:2; background:var(--orange-bg); padding:10px 6px; color:var(--orange); border-right:1px solid var(--border)">
+        A<div style="font-size:9px; color:var(--muted)">padded to 128b</div>
+      </div>
+      <div style="flex:3; background:var(--blue-bg); padding:10px 6px; color:var(--blue); border-right:1px solid var(--border)">
+        C<div style="font-size:9px; color:var(--muted)">padded to 128b</div>
+      </div>
+      <div style="flex:1; background:var(--surface2); padding:10px 6px; color:var(--muted); border-right:1px solid var(--border)">
+        len(A)<div style="font-size:9px">64 bits</div>
+      </div>
+      <div style="flex:1; background:var(--surface2); padding:10px 6px; color:var(--muted)">
+        len(C)<div style="font-size:9px">64 bits</div>
+      </div>
+    </div>
+    <div class="callout info" style="margin-top:12px">
+      <div class="callout-icon">📏</div>
+      <div><strong>Why append the lengths?</strong> Without [len(A)]₆₄ and [len(C)]₆₄, an attacker could move bits between the padded A and C sections and get the same GHASH output. Appending the true lengths prevents this — they encode exactly where A ends and C begins.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--blue)">5</div>
+    Step 6 — Compute authentication tag T
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-key">T</span> = <span class="f-result">MSB_t</span>( <span class="f-value">GCTR_K</span>(<span class="f-warn">J₀</span>, S) )
+
+<span class="f-comment">// This is literally: CIPH_K(J₀) ⊕ S and take the leftmost t bits as the tag</span>
+    </div>
+    <div class="callout tip" style="margin-top:8px">
+      <div class="callout-icon">🔐</div>
+      <div>T is bound to <strong>both C and A</strong> through S. Modify C → S changes → T changes → authentication fails. Modify A → same result. The tag protects everything.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--green-bg); color:var(--green)">
+    <div class="concept-num" style="background:var(--green)">✓</div>
+    Step 7 — Return (C, T)
+  </div>
+  <div class="concept-body">
+    <p>Output the ciphertext C and authentication tag T. Transmit them along with IV and A.</p>
+    <div class="callout info">
+      <div class="callout-icon">📤</div>
+      <div><strong>What to send:</strong> IV + A + C + T (in that order, typically). The receiver uses GCM-AD to decrypt and verify.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── GCM-AD ───────────────────────────────────────────
+gcmad: {
+  title: 'Algorithm 5 — GCM-AD (Decrypt)',
+  ref: 'NIST SP 800-38D · Alg 5',
+  html: `
+<div class="deep-hero" style="border-color:rgba(63,185,80,0.4)">
+  <span class="big-icon">🔓</span>
+  <h2 style="color:var(--green)">GCM-AD_K(IV, C, A, T)</h2>
+  <p class="tagline">Authenticated decryption — verify first, decrypt second.<br>If anything was tampered with, return FAIL. No exceptions.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--green-bg); color:var(--green)">
+    <div class="concept-num" style="background:var(--green)">!</div>
+    The golden rule of GCM-AD
+  </div>
+  <div class="concept-body">
+    <div class="callout danger">
+      <div class="callout-icon">🛑</div>
+      <div><strong>Never release plaintext before verifying the tag.</strong> GCM-AD recomputes T', compares it to received T, and only returns P if they match. If the tags differ — return FAIL and give the caller nothing. Not a byte of plaintext.</div>
+    </div>
+    <div class="callout info" style="margin-top:8px">
+      <div class="callout-icon">💡</div>
+      <div>GCM-AD Steps 4–7 can actually be done in parallel — you don't have to wait for decryption to verify, or vice versa. Both require the same inputs. Step 8 is the final gate.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--green)">1</div>
+    Step 1 — Input validation (reject before you start)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+If lengths of IV, A, or C are out of supported range → <span class="f-danger">return FAIL</span> <br/> 
+If len(T) ≠ t → <span class="f-danger">return FAIL</span>
+    </div>
+    <div class="callout warn">
+      <div class="callout-icon">⚠️</div>
+      <div><strong>Why check len(T) ≠ t?</strong> An attacker might truncate the tag to a shorter length — making it easier to guess. Checking the tag length upfront prevents "tag length confusion" attacks.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--green)">2</div>
+    Steps 2–3 — Same setup as GCM-AE
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-key">H</span>  = <span class="f-value">CIPH_K</span>(0¹²⁸)         <span class="f-comment">← same as encryption</span> <br/> 
+<span class="f-key">J₀</span> = IV ‖ 0³¹ ‖ 1           <span class="f-comment">← same as encryption (96-bit IV)</span>
+    </div>
+    <div class="callout tip">
+      <div class="callout-icon">✅</div>
+      <div>H and J₀ are computed identically to GCM-AE using the same IV and K. This is what lets the receiver reconstruct the same S and T'.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--green)">3</div>
+    Step 4 — Decrypt C to get candidate P
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-key">P</span> = <span class="f-value">GCTR_K</span>(inc₃₂(J₀), C)
+<span class="f-comment">// Exact same GCTR call as encryption</span>
+    </div>
+    <div class="callout warn">
+      <div class="callout-icon">⏸️</div>
+      <div><strong>P is computed here but NOT returned yet.</strong> It's held until the tag check in Step 8. If verification fails, P is discarded.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--green)">4</div>
+    Steps 5–7 — Recompute tag T'
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+u = 128⌈len(C)/128⌉ − len(C) <br/> 
+v = 128⌈len(A)/128⌉ − len(A) <br/> 
+
+<span class="f-key">S</span>  = <span class="f-value">GHASH_H</span>( A ‖ 0ᵛ ‖ C ‖ 0ᵘ ‖ [len(A)]₆₄ ‖ [len(C)]₆₄ ) <br/> 
+<span class="f-key">T'</span> = <span class="f-result">MSB_t</span>( <span class="f-value">GCTR_K</span>(J₀, S) ) <br/> 
+<span class="f-comment">// Identical computation to GCM-AE Steps 4–6.</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">🔑</div>
+      <div>S is computed from the <strong>received</strong> C and A — exactly as the sender computed it. If the attacker modified anything, the S values differ → T' ≠ T.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--green)">5</div>
+    Step 8 — The final gate: T' = T?
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+If <span class="f-value">T'</span> = <span class="f-key">T</span>  → return <span class="f-result">P</span>     <span class="f-comment">(authentic — safe to use)</span> <br/> 
+If <span class="f-value">T'</span> ≠ <span class="f-key">T</span>  → return <span class="f-danger">FAIL</span>   <span class="f-comment">(tampered — discard everything)</span>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px">
+      <div style="background:var(--green-bg); border:1.5px solid var(--green); border-radius:12px; padding:16px; text-align:center">
+        <div style="font-size:28px; margin-bottom:8px">✅</div>
+        <div style="color:var(--green); font-weight:700; margin-bottom:6px">T' = T</div>
+        <div style="font-size:12px; color:#7de095">Authentication passed. Return P. The message is genuine and untampered.</div>
+      </div>
+      <div style="background:var(--red-bg); border:1.5px solid var(--red); border-radius:12px; padding:16px; text-align:center">
+        <div style="font-size:28px; margin-bottom:8px">❌</div>
+        <div style="color:var(--red); font-weight:700; margin-bottom:6px">T' ≠ T</div>
+        <div style="font-size:12px; color:#ff8080">Return FAIL. Discard P. Something was modified — C, A, or T itself.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--blue)">↔</div>
+    GCM-AE vs GCM-AD — what's different?
+  </div>
+  <div class="concept-body">
+    <table class="comp-table">
+      <tr><th>Step</th><th style="color:var(--blue)">GCM-AE (Encrypt)</th><th style="color:var(--green)">GCM-AD (Decrypt)</th></tr>
+      <tr><td>H</td><td colspan="2" style="text-align:center; color:var(--muted)">Identical: CIPH_K(0¹²⁸)</td></tr>
+      <tr><td>J₀</td><td colspan="2" style="text-align:center; color:var(--muted)">Identical: same rules</td></tr>
+      <tr><td>GCTR call</td><td>GCTR(inc₃₂(J₀), <strong style="color:var(--blue)">P</strong>)</td><td>GCTR(inc₃₂(J₀), <strong style="color:var(--green)">C</strong>)</td></tr>
+      <tr><td>S computation</td><td colspan="2" style="text-align:center; color:var(--muted)">Identical structure</td></tr>
+      <tr><td>Tag</td><td>T = MSB_t(...) <em style="color:var(--muted)">(output)</em></td><td>T' = MSB_t(...) <em style="color:var(--muted)">(verify)</em></td></tr>
+      <tr><td>Return</td><td style="color:var(--blue)">(C, T)</td><td style="color:var(--green)">P if T'=T, else FAIL</td></tr>
+    </table>
+  </div>
+</div>
+`},
+
+// ── CONFIDENTIALITY ──────────────────────────────────
+conf: {
+  title: 'Confidentiality — How AES-GCM keeps secrets',
+  ref: 'CIA · C',
+  html: `
+<div class="deep-hero" style="border-color:rgba(88,166,255,0.3)">
+  <span class="big-icon">🙈</span>
+  <h2 style="color:var(--blue)">Confidentiality</h2>
+  <p class="tagline">Without key K, ciphertext C reveals nothing about plaintext P.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--blue-bg); color:var(--blue)">
+    <div class="concept-num" style="background:var(--blue)">1</div>
+    How the keystream hides your data
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> GCTR generates keystream from encrypted counters:</span>
+keystream = <span class="f-value">CIPH_K</span>(CB₁) ‖ <span class="f-value">CIPH_K</span>(CB₂) ‖ … <br/> 
+<span class="f-comment"> Ciphertext = plaintext XOR keystream:</span>
+<span class="f-key">C</span> = P <span class="f-op">⊕</span> keystream
+<span class="f-comment">// Without K, an attacker cannot compute CIPH_K(CBᵢ) and they see only C, which looks like random noise</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">🎲</div>
+      <div>AES output is computationally indistinguishable from random bits (without K). So the keystream looks random, and C = P ⊕ random looks random. Even if P is all zeros, C looks random.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--red)">!</div>
+    The IV-uniqueness rule and why it matters
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> If you use the same IV with the same key K for TWO messages:</span> <br/> 
+C₁ = P₁ <span class="f-op">⊕</span> keystream   <br/>
+C₂ = P₂ <span class="f-op">⊕</span> keystream   <br/>
+<span class="f-comment"> SAME keystream for both messages!</span> <br/>
+<span class="f-comment"> An attacker XORs the two ciphertexts:</span> <br/>
+C₁ <span class="f-op">⊕</span> C₂ = P₁ <span class="f-op">⊕</span> P₂         <span class="f-danger">← BOTH MESSAGES EXPOSED!</span>
+<span class="f-comment">// The keystream cancels out, leaving XOR of plaintexts.</span>
+<span class="f-comment"> With enough cribbing, both P₁ and P₂ can be recovered</span>
+    </div>
+    <div class="callout danger">
+      <div class="callout-icon">💀</div>
+      <div><strong>This is catastrophic.</strong> The one-time pad analog breaks completely. Use a random 96-bit IV for every single message. Modern TLS generates random IVs per session for exactly this reason.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── INTEGRITY ────────────────────────────────────────
+integ: {
+  title: 'Authentication Assurance — Appendix B',
+  ref: 'NIST SP 800-38D · Appendix B',
+  html: `
+<div class="deep-hero" style="border-color:rgba(63,185,80,0.4)">
+  <span class="big-icon">🛡️</span>
+  <h2 style="color:var(--green)">Integrity</h2>
+  <p class="tagline">Flip one bit in C or A → T' ≠ T → FAIL.<br>The authentication tag covers everything.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--green-bg); color:var(--green)">
+    <div class="concept-num" style="background:var(--green)">1</div>
+    What the tag T actually covers
+  </div>
+  <div class="concept-body">
+    <p>The tag T is computed from S = GHASH(A ‖ pads ‖ C ‖ pads ‖ len(A) ‖ len(C)).</p>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px">
+      <div style="background:var(--orange-bg); border:1px solid var(--orange); border-radius:10px; padding:14px; text-align:center">
+        <div style="font-size:20px; margin-bottom:6px">📋</div>
+        <div style="color:var(--orange); font-weight:700; font-size:13px">A (Additional Data)</div>
+        <div style="font-size:12px; color:#8b949e; margin-top:4px">Metadata, headers, routing info. Not encrypted but authenticated.</div>
+      </div>
+      <div style="background:var(--blue-bg); border:1px solid var(--blue); border-radius:10px; padding:14px; text-align:center">
+        <div style="font-size:20px; margin-bottom:6px">🔒</div>
+        <div style="color:var(--blue); font-weight:700; font-size:13px">C (Ciphertext)</div>
+        <div style="font-size:12px; color:#8b949e; margin-top:4px">The encrypted data. Any change here → tag mismatch.</div>
+      </div>
+    </div>
+    <div class="callout tip" style="margin-top:12px">
+      <div class="callout-icon">🎯</div>
+      <div>T cryptographically commits to BOTH C and A, bound through the secret K. Without K, you cannot compute a T' that matches T for modified data.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--green)">2</div>
+    What happens when an attacker tampers
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> Attacker flips bit 42 in ciphertext C:</span>
+C' = C with bit 42 flipped <br/>
+
+<span class="f-comment"> Receiver recomputes S using C' instead of C:</span>
+S' = GHASH_H( A ‖ 0ᵛ ‖ C' ‖ 0ᵘ ‖ [len(A)]₆₄ ‖ [len(C)]₆₄ )
+<span class="f-comment">// S' ≠ S (GHASH is sensitive to any change)</span> <br/>
+
+T' = MSB_t( GCTR_K(J₀, S') )
+<span class="f-comment">// T' ≠ T</span>
+
+<span class="f-danger">GCM-AD returns FAIL. Attacker is caught.</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">🔬</div>
+      <div>The probability that a random modification gives the same tag is approximately 2⁻ᵗ. For t=128 bits, that's 1 in 2¹²⁸ ≈ 3.4 × 10³⁸ — effectively impossible.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── IV REUSE CATASTROPHE ─────────────────────────────
+// ── IV REUSE (enhanced) ─────────────────────────────
+ivreuse: {
+  title: 'IV Uniqueness Requirement — §8 + Appendix A',
+  ref: 'NIST SP 800-38D · §8 · Appendix A',
+  html: `
+<div class="deep-hero" style="border-color:rgba(248,81,73,0.4)">
+  <span class="big-icon">⚠️</span>
+  <h2 style="color:var(--red)">§8 — Uniqueness Requirement on IVs and Keys</h2>
+  <p class="tagline">The formal NIST requirement — not just a suggestion.<br>"The probability of the same IV + same key on two distinct inputs shall be ≤ 2⁻³²."</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--red-bg); color:var(--red)">
+    <div class="concept-num" style="background:var(--red)">!</div>
+    The exact NIST wording (§8)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> NIST SP 800-38D §8 states:</span>
+<span class="f-warn">The probability that GCM-AE will ever be invoked with</span>
+<span class="f-warn">the same IV and the same key on two or more distinct</span>
+<span class="f-warn">sets of input data shall be no greater than 2⁻³².</span>
+    </div>
+    <div class="callout danger">
+      <div class="callout-icon">🛑</div>
+      <div>NIST says: <em>"Compliance with this requirement is crucial to the security of GCM. In practice, this requirement is almost as important as the secrecy of the key."</em></div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--red)">1</div>
+    What happens with IV reuse — Appendix A
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> Same IV, same K used for two messages P₁ and P₂:</span> <br/>
+C₁ = P₁ <span class="f-op">⊕</span> keystream       <br/>
+C₂ = P₂ <span class="f-op">⊕</span> keystream <br/>
+
+C₁ <span class="f-op">⊕</span> C₂ = P₁ <span class="f-op">⊕</span> P₂         <span class="f-danger">← keystream cancels → both messages exposed</span> <br/>
+
+<span class="f-comment">// Worse: The adversary can recover H from the two GHASH outputs:</span>
+<span class="f-comment"> T₁ and T₂ are known, S₁ and S₂ are computable from C₁,C₂,A₁,A₂</span> <br/>
+<span class="f-danger"> Once H is known → arbitrary tag forgery → authentication permanently gone</span>
+    </div>
+    <div class="callout danger">
+      <div class="callout-icon">💀</div>
+      <div><strong>From Appendix A:</strong> "The adversary could substitute any ciphertext and AAD strings and use the subkey to generate the valid substitute tag… the authentication assurance essentially is lost."</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--green-bg); color:var(--green)">
+    <div class="concept-num" style="background:var(--green)">2</div>
+    §8.2 — Two approved IV construction methods
+  </div>
+  <div class="concept-body">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px">
+        <div style="color:var(--blue); font-weight:700; font-size:13px; margin-bottom:8px">§8.2.1 Deterministic</div>
+        <div style="font-size:12px; color:#8b949e; line-height:1.7">IV = <strong>fixed field</strong> ‖ <strong>invocation field</strong><br>Fixed field: identifies the device/context<br>Invocation field: counter, incremented per message<br><br>NIST suggests: leftmost 32 bits = fixed, rightmost 64 bits = invocation (for 96-bit IVs)</div>
+      </div>
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px">
+        <div style="color:var(--teal); font-weight:700; font-size:13px; margin-bottom:8px">§8.2.2 RBG-based</div>
+        <div style="font-size:12px; color:#8b949e; line-height:1.7">IV = <strong>random field</strong> ‖ <strong>free field</strong><br>Random field: ≥ 96 bits from an approved RBG<br>Free field: unconstrained (may identify device)<br><br>Random field may also be incremented from a direct random string ("successor")</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--orange); color:#000">3</div>
+    §8.3 — Max invocation count constraint
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> Unless using 96-bit IVs with the deterministic construction:</span>
+<span class="f-warn">Total invocations of GCM-AE with any given key ≤ 2³²</span>
+<span class="f-comment">// Exceeding this risks birthday-bound IV collision</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">📊</div>
+      <div>Example: 2¹⁰ devices, each limited to 2²⁰ invocations with 64-bit IVs + 2²¹ with 96-bit IVs + 2²⁰ with 128-bit IVs satisfies the global 2³² cap.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── ALGORITHM 1: GF MULTIPLICATION ──────────────────
+gfmul: {
+  title: 'Algorithm 1 — X•Y (GF(2¹²⁸) Multiplication)',
+  ref: 'NIST SP 800-38D · §6.3 · Algorithm 1',
+  html: `
+<div class="deep-hero" style="border-color:rgba(227,179,65,0.4)">
+  <span class="big-icon">✖️</span>
+  <h2 style="color:var(--yellow)">Algorithm 1 — X•Y</h2>
+  <p class="tagline">Multiplies two 128-bit blocks in the binary Galois field GF(2¹²⁸).<br>This is the core operation inside every GHASH call.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--yellow-bg); color:var(--yellow)">
+    <div class="concept-num" style="background:var(--yellow); color:#000">!</div>
+    What is GF(2¹²⁸)?
+  </div>
+  <div class="concept-body">
+    <p>GF(2¹²⁸) is the Galois (finite) field with 2¹²⁸ elements. Each element is a 128-bit string, treated as a polynomial with binary (0 or 1) coefficients.</p>
+    <div class="formula">
+<span class="f-comment"> Convention: "little-endian" polynomial (NIST §6.3)</span> <br/>
+<span class="f-comment"> Block x₀x₁…x₁₂₇ represents the polynomial:</span>
+<span class="f-key">x₀ + x₁·u + x₂·u² + … + x₁₂₇·u¹²⁷</span>
+<span class="f-comment">//where u is the polynomial variable</span> <br/>
+
+<span class="f-comment"> The fixed reduction polynomial R (hex representation):</span>
+<span class="f-warn">R = 11100001 ‖ 0¹²⁰</span>
+<span class="f-comment">//R corresponds to the polynomial u¹²⁸ + u⁷ + u² + u + 1</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">🎓</div>
+      <div>You don't need to understand Galois fields deeply. The key insight: GF multiplication is a deterministic bit-level operation that <strong>non-linearly mixes</strong> two 128-bit values. Changing any single bit in either input changes many bits in the output.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--yellow); color:#000">1</div>
+    The Algorithm 1 steps (NIST §6.3)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> Algorithm 1: X•Y</span> <br/>
+<span class="f-comment"> Input: blocks X, Y (128 bits each)</span> <br/>
+<span class="f-comment"> Output: block X•Y (128 bits)</span> <br/>
+
+<span class="f-comment"> Step 1: Let x₀x₁…x₁₂₇ be the bits of X</span> <br/>
+
+<span class="f-comment"> Step 2: Initialize accumulators</span>
+Z₀ = 0¹²⁸           <span class="f-comment">← zero block (running result)</span> <br/>
+V₀ = Y               <span class="f-comment">← Y starts shifting</span> <br/>
+
+<span class="f-comment"> Step 3: For i = 0 to 127:</span> <br/>
+<span class="f-value">If xᵢ = 0:</span>  Zᵢ₊₁ = Zᵢ <br/>
+<span class="f-value">If xᵢ = 1:</span>  Zᵢ₊₁ = Zᵢ <span class="f-op">⊕</span> Vᵢ <br/>
+
+<span class="f-value">If LSB₁(Vᵢ) = 0:</span>  Vᵢ₊₁ = Vᵢ >> 1 <br/>
+<span class="f-value">If LSB₁(Vᵢ) = 1:</span>  Vᵢ₊₁ = (Vᵢ >> 1) <span class="f-op">⊕</span> R <br/>
+
+<span class="f-comment"> Step 4: Return Z₁₂₈</span>
+    </div>
+    <div class="callout tip">
+      <div class="callout-icon">🔍</div>
+      <div><strong>Reading it plain:</strong> Walk through each bit of X from left to right. If the bit is 1, XOR the current shifted-Y value into the accumulator Z. After each bit, right-shift V by one position; if V's LSB was 1, also XOR with R (the reduction constant) to keep V inside the 128-bit field.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--yellow); color:#000">2</div>
+    Why this matters for GHASH
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> GHASH uses Algorithm 1 in every iteration:</span>
+Yᵢ = (Yᵢ₋₁ <span class="f-op">⊕</span> Xᵢ) <span class="f-op">•</span> H
+<span class="f-comment">// The "•" here IS Algorithm 1</span>
+    </div>
+    <div class="callout purple">
+      <div class="callout-icon">📐</div>
+      <div>In effect, GHASH_H(X₁‖X₂‖…‖Xₘ) = X₁•Hᵐ ⊕ X₂•Hᵐ⁻¹ ⊕ … ⊕ Xₘ•H (this is the polynomial evaluation form stated in NIST §6.4). Each block multiplied by a different power of H.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── INC_S FUNCTION ───────────────────────────────────
+incs: {
+  title: 'Incrementing Function inc_s(X)',
+  ref: 'NIST SP 800-38D · §6.2',
+  html: `
+<div class="deep-hero" style="border-color:rgba(240,136,62,0.4)">
+  <span class="big-icon">🔢</span>
+  <h2 style="color:var(--orange)">inc_s(X) — §6.2</h2>
+  <p class="tagline">Increments only the rightmost s bits of a block.<br>GCM uses inc₃₂ to advance counter blocks.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--orange-bg); color:var(--orange)">
+    <div class="concept-num" style="background:var(--orange); color:#000">!</div>
+    Formal definition (NIST §6.2)
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> For positive integer s and bit string X where len(X) ≥ s:</span> <br/>
+<span class="f-key">inc_s(X)</span> = MSB<sub>len(X)-s</sub>(X) ‖ [int(LSB_s(X)) + 1 mod 2ˢ]_s <br/>
+
+
+<span class="f-comment"> Left part:  keep the leftmost (len(X)-s) bits unchanged</span> <br/>
+<span class="f-comment"> Right part: treat the rightmost s bits as an integer, add 1, wrap around at 2ˢ, re-encode as s bits</span>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--orange); color:#000">1</div>
+    inc₃₂ specifically — how GCM uses it
+  </div>
+  <div class="concept-body">
+    <div style="display:flex; gap:0; border:1px solid var(--border); border-radius:10px; overflow:hidden; font-family:var(--mono); font-size:12px; text-align:center; margin-bottom:12px">
+      <div style="flex:3; background:var(--surface2); padding:12px 8px; color:var(--muted); border-right:1px solid var(--border)">
+        <div>X[1..96]</div>
+        <div style="font-size:10px; margin-top:3px; color:var(--green)">UNCHANGED (holds the IV nonce)</div>
+      </div>
+      <div style="flex:1; background:var(--orange-bg); padding:12px 8px; color:var(--orange)">
+        <div style="font-weight:700">X[97..128] + 1</div>
+        <div style="font-size:10px; margin-top:3px">counter increments mod 2³²</div>
+      </div>
+    </div>
+    <div class="formula">
+<span class="f-comment"> Counter sequence for one message:</span>
+J₀   = IV ‖ 0³¹ ‖ 1      <span class="f-comment">← pre-counter </span> <br/>
+CB₁  = inc₃₂(J₀)          <span class="f-comment">← IV‖0000002  </span> <br/>
+CB₂  = inc₃₂(CB₁)         <span class="f-comment">← IV‖0000003</span> 
+<span class="f-comment">… up to CB_n (one per 128-bit block of plaintext)</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">💡</div>
+      <div>The leftmost 96 bits (the IV/nonce) <strong>never change</strong> within one message — only the 32-bit counter part increments. This means you can safely process up to 2³² − 1 blocks (≈ 64 GB) per message before the counter wraps.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── GMAC ─────────────────────────────────────────────
+gmac: {
+  title: 'GMAC — Authentication Only (GCM Specialization)',
+  ref: 'NIST SP 800-38D · §5.2',
+  html: `
+<div class="deep-hero" style="border-color:rgba(57,208,196,0.3)">
+  <span class="big-icon">🏷️</span>
+  <h2 style="color:var(--teal)">GMAC</h2>
+  <p class="tagline">GCM with P = empty string.<br>Pure authentication — no encryption, just a MAC on your data.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--teal-bg); color:var(--teal)">
+    <div class="concept-num" style="background:var(--teal); color:#000">!</div>
+    What GMAC is (NIST §5.2)
+  </div>
+  <div class="concept-body">
+    <p>NIST defines GMAC as a restriction of GCM where the plaintext P is empty. The result is a mode that generates a Message Authentication Code (MAC) on data A that is not encrypted.</p>
+    <div class="formula">
+<span class="f-comment"> GMAC = GCM-AE_K(IV, "", A)</span> 
+<span class="f-comment">// P = empty string → C = empty string</span> <br/>
+<span class="f-key">T</span> = <span class="f-result">MSB_t</span>(<span class="f-value">GCTR_K</span>(J₀, <span class="f-value">GHASH_H</span>(<span class="f-op">A</span> ‖ 0ᵛ ‖ <span class="f-result">[len(A)]₆₄</span> ‖ 0⁶⁴)))
+<span class="f-comment">// Since len(C) = 0 → [len(C)]₆₄ = 0⁶⁴ and u = 0</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">📌</div>
+      <div>NIST states: "In the rest of this document, statements about GCM also apply to GMAC." All the security requirements (IV uniqueness, tag length rules, invocation limits) apply equally to GMAC.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--teal); color:#000">1</div>
+    When to use GMAC
+  </div>
+  <div class="concept-body">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px">
+      <div style="background:var(--green-bg); border:1px solid var(--green); border-radius:10px; padding:14px">
+        <div style="color:var(--green); font-weight:700; font-size:13px; margin-bottom:6px">✅ Use GMAC when</div>
+        <div style="font-size:12px; color:#7de095; line-height:1.7">• Data is already public (no confidentiality needed)<br>• You only need to verify nobody modified the data<br>• File integrity checking<br>• Network packet header authentication</div>
+      </div>
+      <div style="background:var(--orange-bg); border:1px solid var(--orange); border-radius:10px; padding:14px">
+        <div style="color:var(--orange); font-weight:700; font-size:13px; margin-bottom:6px">⚠️ Not GMAC when</div>
+        <div style="font-size:12px; color:#f8b06a; line-height:1.7">• Data needs to be kept secret (use full GCM)<br>• You want both encrypt + authenticate<br>• The data is a plaintext message to send privately</div>
+      </div>
+    </div>
+    <div class="callout tip" style="margin-top:12px">
+      <div class="callout-icon">💡</div>
+      <div>In TLS 1.3, AES-256-GCM is used for the full authenticated encryption. GMAC alone is not used in TLS because you always want confidentiality too. GMAC appears in protocols where the data must remain plaintext but tampering must be detected.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── TAG LENGTH ───────────────────────────────────────
+taglength: {
+  title: 'Tag Length t — Security Parameter',
+  ref: 'NIST SP 800-38D · §5.2.1.2 · Appendix B · Appendix C',
+  html: `
+<div class="deep-hero" style="border-color:rgba(88,166,255,0.3)">
+  <span class="big-icon">📏</span>
+  <h2 style="color:var(--blue)">Tag Length t</h2>
+  <p class="tagline">The authentication tag T is truncated to t bits.<br>NIST defines exactly 7 allowed values. Shorter = weaker.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--blue-bg); color:var(--blue)">
+    <div class="concept-num" style="background:var(--blue)">!</div>
+    Allowed tag lengths (§5.2.1.2)
+  </div>
+  <div class="concept-body">
+    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:12px">
+      <div style="background:var(--green-bg); border:1.5px solid var(--green); border-radius:10px; padding:12px; text-align:center">
+        <div style="font-family:var(--mono); font-size:18px; font-weight:700; color:var(--green)">128</div>
+        <div style="font-size:11px; color:#7de095; margin-top:4px">Recommended</div>
+      </div>
+      <div style="background:var(--green-bg); border:1.5px solid var(--green); border-radius:10px; padding:12px; text-align:center">
+        <div style="font-family:var(--mono); font-size:18px; font-weight:700; color:var(--green)">120</div>
+        <div style="font-size:11px; color:#7de095; margin-top:4px">Acceptable</div>
+      </div>
+      <div style="background:var(--green-bg); border:1.5px solid var(--green); border-radius:10px; padding:12px; text-align:center">
+        <div style="font-family:var(--mono); font-size:18px; font-weight:700; color:var(--green)">112</div>
+        <div style="font-size:11px; color:#7de095; margin-top:4px">Acceptable</div>
+      </div>
+      <div style="background:var(--green-bg); border:1.5px solid var(--green); border-radius:10px; padding:12px; text-align:center">
+        <div style="font-family:var(--mono); font-size:18px; font-weight:700; color:var(--green)">104</div>
+        <div style="font-size:11px; color:#7de095; margin-top:4px">Acceptable</div>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px">
+      <div style="background:var(--green-bg); border:1.5px solid var(--green); border-radius:10px; padding:12px; text-align:center">
+        <div style="font-family:var(--mono); font-size:18px; font-weight:700; color:var(--green)">96</div>
+        <div style="font-size:11px; color:#7de095; margin-top:4px">Acceptable</div>
+      </div>
+      <div style="background:var(--orange-bg); border:1.5px solid var(--orange); border-radius:10px; padding:12px; text-align:center">
+        <div style="font-family:var(--mono); font-size:18px; font-weight:700; color:var(--orange)">64</div>
+        <div style="font-size:11px; color:#f8b06a; margin-top:4px">Special rules</div>
+      </div>
+      <div style="background:var(--red-bg); border:1.5px solid var(--red); border-radius:10px; padding:12px; text-align:center">
+        <div style="font-family:var(--mono); font-size:18px; font-weight:700; color:var(--red)">32</div>
+        <div style="font-size:11px; color:#ff8080; margin-top:4px">Strict limits</div>
+      </div>
+    </div>
+    <div class="callout warn" style="margin-top:12px">
+      <div class="callout-icon">⚠️</div>
+      <div><strong>NIST §5.2.1.2:</strong> "An implementation shall not support values for t that are different from the seven choices above." A single fixed value of t shall be associated with each key.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--blue)">1</div>
+    Forgery probability — Appendix B
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> Random forgery probability:</span>
+P(random forgery) = 1/2ᵗ <br/>
+
+<span class="f-comment"> Targeted forgery attack (Appendix B):</span>
+<span class="f-warn">P(targeted forgery) ≈ n/2ᵗ</span>
+<span class="f-comment">// where n = total blocks in GHASH input (A + C encoding)</span>
+
+    </div>
+    <div class="callout danger">
+      <div class="callout-icon">⚠️</div>
+      <div><strong>Appendix B warning:</strong> Each successful forgery 1) increases probability of subsequent forgeries, and 2) leaks information about H. Eventually H may be completely compromised — losing all authentication permanently.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--red)">2</div>
+    Appendix C — Constraints for short tags (32 and 64 bit)
+  </div>
+  <div class="concept-body">
+    <p style="margin-bottom:10px">For 32-bit and 64-bit tags, NIST requires implementing strict limits on packet length AND number of invocations:</p>
+    <div style="overflow-x:auto">
+    <table class="comp-table">
+      <tr><th>Tag bits</th><th>Max packet length</th><th>Max GCM-AD invocations</th></tr>
+      <tr><td style="color:var(--red); font-family:var(--mono)">32</td><td>2⁵ bytes (32 B)</td><td>2²²</td></tr>
+      <tr><td style="color:var(--red); font-family:var(--mono)">32</td><td>2¹⁰ bytes (1 KB)</td><td>2¹¹</td></tr>
+      <tr><td style="color:var(--orange); font-family:var(--mono)">64</td><td>2¹⁵ bytes (32 KB)</td><td>2³²</td></tr>
+      <tr><td style="color:var(--orange); font-family:var(--mono)">64</td><td>2²⁵ bytes (32 MB)</td><td>2¹⁷</td></tr>
+    </table>
+    </div>
+    <div class="callout info" style="margin-top:10px">
+      <div class="callout-icon">🎯</div>
+      <div>NIST notes short tags may suit voice/video streaming where a few forged packets per large stream are tolerable (each packet has low meaning individually). But even there, failed integrity checks must be silently discarded — never ACK/NACKed.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── IV CONSTRUCTION ───────────────────────────────────
+ivconstruct: {
+  title: 'IV Construction Methods — §8.2',
+  ref: 'NIST SP 800-38D · §8.2.1 Deterministic · §8.2.2 RBG-based',
+  html: `
+<div class="deep-hero" style="border-color:rgba(240,136,62,0.3)">
+  <span class="big-icon">🏗️</span>
+  <h2 style="color:var(--orange)">§8.2 — IV Construction Methods</h2>
+  <p class="tagline">NIST provides exactly two frameworks for building IVs that satisfy the uniqueness requirement.<br>You must use one of these — no other method is approved.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--blue-bg); color:var(--blue)">
+    <div class="concept-num" style="background:var(--blue)">1</div>
+    §8.2.1 — Deterministic Construction
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment"> IV structure:</span>
+<span class="f-key">IV</span> = <span class="f-value">fixed_field</span> ‖ <span class="f-result">invocation_field</span>
+
+<span class="f-comment">// fixed_field: identifies the device or context and invocation_field: identifies each distinct set of inputs</span>
+<span class="f-comment"> → typically an integer counter, incremented per message</span> <br/> <br/>
+
+<span class="f-comment"> NIST suggestion for 96-bit IVs:</span>
+bits [1..32]  = fixed field   <span class="f-comment">← leftmost 32 bits</span> <br/>
+bits [33..96] = invocation field  <span class="f-comment">← rightmost 64 bits</span>
+    </div>
+    <div class="callout info">
+      <div class="callout-icon">🏭</div>
+      <div><strong>Uniqueness guaranteed by construction:</strong> No two distinct devices share the same fixed field. No two distinct inputs to any one device share the same invocation field. Together → no (K, IV) pair ever repeats.</div>
+    </div>
+    <div class="callout warn" style="margin-top:8px">
+      <div class="callout-icon">⚡</div>
+      <div><strong>Power loss concern:</strong> If a deterministic counter is stored in volatile memory, a power loss could reset it. The design must store the counter in non-volatile memory, advanced beyond the last used value before use resumes.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--teal-bg); color:var(--teal)">
+    <div class="concept-num" style="background:var(--teal); color:#000">2</div>
+    §8.2.2 — RBG-based Construction
+  </div>
+  <div class="concept-body">
+    <div class="formula">
+<span class="f-comment">IV structure:</span>
+<span class="f-key">IV</span> = <span class="f-value">random_field</span> ‖ <span class="f-result">free_field</span>
+
+<span class="f-comment">// random_field: ≥ 96 bits from an approved Random Bit Generator</span>
+<span class="f-comment">and free_field: may be empty (recommended), or may identify device</span> <br/> <br/>
+
+<span class="f-comment"> Random field options:</span>
+option 1: direct random string from RBG (r bits fresh each time)
+option 2: successor = inc_r(previous_random_field)
+    </div>
+    <div class="callout tip">
+      <div class="callout-icon">✅</div>
+      <div>NIST recommends the free field be empty so the random field IS the entire IV. Each RBG instantiation across devices must be <strong>independently seeded</strong> — if two devices share a seed, they'd generate the same random fields.</div>
+    </div>
+    <div class="callout warn" style="margin-top:8px">
+      <div class="callout-icon">⚠️</div>
+      <div>When using RBG-based IVs: total invocations with any key ≤ 2³². The random field being ≥ 96 bits + this cap together ensure uniqueness via the birthday bound analysis.</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--surface2)">
+    <div class="concept-num" style="background:var(--orange); color:#000">3</div>
+    Which construction to use?
+  </div>
+  <div class="concept-body">
+    <table class="comp-table">
+      <tr><th>Scenario</th><th>Use</th></tr>
+      <tr><td>IV length &lt; 96 bits</td><td style="color:var(--blue)">Must use Deterministic (§8.2.1)</td></tr>
+      <tr><td>IV length = 96 bits, single context, counter available</td><td style="color:var(--blue)">Deterministic preferred</td></tr>
+      <tr><td>IV length ≥ 96 bits, cryptographic RNG available</td><td style="color:var(--teal)">RBG-based simplest</td></tr>
+      <tr><td>Multiple devices, no shared state possible</td><td style="color:var(--teal)">RBG-based (independent seeds)</td></tr>
+    </table>
+    <div class="callout info" style="margin-top:10px">
+      <div class="callout-icon">📋</div>
+      <div>NIST allows only one construction per IV length per key. You cannot mix deterministic and RBG-based for the same IV length with the same key.</div>
+    </div>
+  </div>
+</div>
+`},
+
+// ── REPLAY PROTECTION ─────────────────────────────────
+replay: {
+  title: 'Replay Attack Protection — Appendix D',
+  ref: 'NIST SP 800-38D · Appendix D',
+  html: `
+<div class="deep-hero" style="border-color:rgba(188,140,255,0.3)">
+  <span class="big-icon">🔁</span>
+  <h2 style="color:var(--purple)">Appendix D — Replay Protection</h2>
+  <p class="tagline">GCM authenticates data, but does not inherently prevent an old valid message from being replayed.<br>Additional measures are required at the protocol level.</p>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--purple-bg); color:var(--purple)">
+    <div class="concept-num" style="background:var(--purple)">!</div>
+    What a replay attack is
+  </div>
+  <div class="concept-body">
+    <p>A replay attack happens when an attacker intercepts a legitimate (IV, C, A, T) tuple — which passed authentication — and resubmits it to the receiver later.</p>
+    <div class="formula">
+<span class="f-comment"> Legitimate exchange:</span>
+Alice → Bob:  IV=1001, C=..., A=..., T=...   <span class="f-result">← passes GCM-AD ✓</span> <br/>
+
+<span class="f-comment"> Replay attack (attacker copies the same message):</span>
+Attacker → Bob:  IV=1001, C=..., A=..., T=...  <span class="f-warn">← also passes GCM-AD ✓</span>
+<span class="f-danger">// GCM cannot tell this is a replay — the tag is still valid!</span>
+    </div>
+    <div class="callout danger">
+      <div class="callout-icon">🚨</div>
+      <div><strong>From NIST Appendix D:</strong> "GCM, like many other authentication mechanisms, does not inherently prevent an adversary from intercepting the output of an invocation of authenticated encryption and 'replaying' it for authenticated decryption at a later time."</div>
+    </div>
+  </div>
+</div>
+
+<div class="concept">
+  <div class="concept-head" style="background:var(--green-bg); color:var(--green)">
+    <div class="concept-num" style="background:var(--green)">1</div>
+    NIST-recommended defenses (Appendix D)
+  </div>
+  <div class="concept-body">
+    <div style="display:flex; flex-direction:column; gap:10px">
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px; display:flex; gap:12px; align-items:flex-start">
+        <span style="color:var(--green); font-size:22px; flex-shrink:0">1️⃣</span>
+        <div>
+          <strong style="color:var(--text)">Monitor IV duplication on received messages</strong>
+          <div style="font-size:13px; color:#8b949e; margin-top:4px">The receiver tracks which IVs it has already accepted. If it sees the same IV again with the same key, it rejects it as a replay — even though the tag is valid.</div>
+        </div>
+      </div>
+      <div style="background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:14px; display:flex; gap:12px; align-items:flex-start">
+        <span style="color:var(--blue); font-size:22px; flex-shrink:0">2️⃣</span>
+        <div>
+          <strong style="color:var(--text)">Embed identifying information in AAD</strong>
+          <div style="font-size:13px; color:#8b949e; margin-top:4px">Include a sequential message number or timestamp in A. After successful authentication, verify the sequence number is new and in order. NIST: "Upon successful verification of authenticity, this information may provide a means for the detection of replayed messages, out-of-sequence messages, or missing messages."</div>
+        </div>
+      </div>
+    </div>
+    <div class="callout tip" style="margin-top:12px">
+      <div class="callout-icon">🌐</div>
+      <div>TLS 1.3 uses AES-GCM and defends against replay by: (1) each record uses a unique sequence number XORed into the IV, and (2) the session ticket anti-replay mechanism at the handshake layer. This is the protocol-level defense Appendix D describes.</div>
+    </div>
+  </div>
+</div>
+`},
+
+}; // end DEEP
+
+// ════════════════════════════════════════════════════════
+// NAVIGATION LOGIC
+// ════════════════════════════════════════════════════════
+function open_deep(key) {
+  const data = DEEP[key];
+  if (!data) return;
+
+  document.getElementById('deep-title').textContent = data.title;
+  document.getElementById('deep-ref').textContent = data.ref;
+  document.getElementById('deep-content').innerHTML = data.html;
+
+  const layer = document.getElementById('deep-layer');
+  layer.classList.add('active');
+  layer.scrollTop = 0;
+
+  // prevent map scrolling
+  document.body.style.overflow = 'hidden';
+}
+
+function close_deep() {
+  document.getElementById('deep-layer').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Close with Escape key
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') close_deep();
+});
+</script>
+<button id="siri-btn">AES</button>
+
+<script>
+(function() {
+  const btn = document.getElementById('siri-btn');
+
+  function show() {
+    btn.classList.add('visible');
+    setTimeout(() => btn.classList.remove('visible'), 5000);
+  }
+
+  btn.addEventListener('click', function(e) {
+    e.preventDefault(); // 🚫 stop any default behavior
+    e.stopPropagation(); // (extra safe)
+
+    window.open('https://easyaes.netlify.app', '_blank');
+  });
+
+  show();
+  setInterval(show, 10000);
+})();
+</script>
+</body>
+</html>
